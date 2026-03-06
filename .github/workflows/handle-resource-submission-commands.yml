@@ -68,14 +68,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PYTHONPATH: ${{ github.workspace }}
         run: |
-          # TODO: Consider emitting issue parsing output via GITHUB_OUTPUT to avoid temp files.
-          # First parse the issue to get resource data
-          python -m scripts.resources.parse_issue_form > resource_data.json
-          
-          # Create the PR with the resource
-          python -m scripts.resources.create_resource_pr \
-            --issue-number $ISSUE_NUMBER \
-            --resource-data resource_data.json
+          # Pipe parsed issue data directly into the PR creator to avoid temp files
+          python -m scripts.resources.parse_issue_form | \
+            python -m scripts.resources.create_resource_pr \
+              --issue-number $ISSUE_NUMBER \
+              --resource-data -
       
       - name: Comment on issue with results
         if: contains(github.event.comment.body, '/approve') && contains(github.event.issue.labels.*.name, 'validation-passed')
@@ -213,4 +210,4 @@ jobs:
       - name: Cleanup temporary files
         if: always()
         run: |
-          rm -f pr_result.json resource_data.json
+          rm -f pr_result.json

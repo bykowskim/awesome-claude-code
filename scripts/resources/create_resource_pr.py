@@ -76,7 +76,7 @@ def validate_generated_outputs(status_stdout: str, repo_root: str) -> None:
 
     allowed_files = {"README.md", "THE_RESOURCES_TABLE.csv"}
     allowed_prefixes = ("README_ALTERNATIVES/", "assets/")
-    ignored_files = {"resource_data.json", "pr_result.json"}
+    ignored_files = {"pr_result.json"}
     unexpected = [
         path
         for path in changed_paths
@@ -115,9 +115,12 @@ def main():
     parser.add_argument("--resource-data", required=True, help="Path to resource data JSON file")
     args = parser.parse_args()
 
-    # Load resource data
-    with open(args.resource_data) as f:
-        resource_data = json.load(f)
+    # Load resource data (support "-" for stdin to avoid temp files)
+    if args.resource_data == "-":
+        resource_data = json.load(sys.stdin)
+    else:
+        with open(args.resource_data) as f:
+            resource_data = json.load(f)
 
     # If the validation returned a structure with 'data' field, extract it
     if isinstance(resource_data, dict) and "data" in resource_data:
